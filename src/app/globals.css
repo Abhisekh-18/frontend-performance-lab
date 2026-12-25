@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0a0b09;
+  --color-panel: #12140f;
+  --color-panel-2: #181b13;
+  --color-line: #262b1d;
+  --color-lime-brand: #c6f24e;
+  --color-cream: #f4f6ee;
+  --color-muted: #b8bcae;
+}
+
+html { color-scheme: dark; }
+body { background: var(--color-ink); color: var(--color-cream); }
+
+:focus-visible {
+  outline: 3px solid var(--color-lime-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@keyframes spin-ring { to { transform: rotate(360deg); } }
+.spinner {
+  width: 18px; height: 18px; border-radius: 9999px;
+  border: 3px solid rgba(10, 11, 9, 0.3); border-top-color: #0a0b09;
+  animation: spin-ring 0.7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2s; }
+  * { transition: none !important; }
+}
