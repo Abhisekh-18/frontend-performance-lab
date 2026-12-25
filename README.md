@@ -6,6 +6,8 @@ Paste a URL, and the app fetches the live page server-side, runs 30+ checks agai
 
 > Built by [Abhisekh Sahoo](https://abhisekh.vercel.app) — frontend engineer specialising in React, Next.js and AI interfaces.
 
+**Live demo:** https://frontend-performance-lab-chi.vercel.app
+
 <!-- TODO: add screenshots
 ![Home](docs/screenshot-home.png)
 ![Results](docs/screenshot-results.png)
