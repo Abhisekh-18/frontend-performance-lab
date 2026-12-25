@@ -1,20 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0a0b09;
-  --color-panel: #12140f;
-  --color-panel-2: #181b13;
-  --color-line: #262b1d;
-  --color-lime-brand: #c6f24e;
-  --color-cream: #f4f6ee;
-  --color-muted: #b8bcae;
+  --color-paper: #faf7f2;
+  --color-card: #ffffff;
+  --color-ink: #23203f;
+  --color-muted: #5c5872;
+  --color-faint: #625e75;
+  --color-line: #e5ddd0;
+  --color-primary: #4f46e5;
+  --color-primary-deep: #3730a3;
+  --color-coral: #c2410c;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
 }
 
-html { color-scheme: dark; }
-body { background: var(--color-ink); color: var(--color-cream); }
+html { color-scheme: light; }
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  /* Subtle lab-notebook ruling on the paper background */
+  background-image: linear-gradient(to bottom, rgba(79, 70, 229, 0.045) 1px, transparent 1px);
+  background-size: 100% 32px;
+}
+
+.font-display { font-family: var(--font-display); }
 
 :focus-visible {
-  outline: 3px solid var(--color-lime-brand);
+  outline: 3px solid var(--color-primary);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -22,7 +33,7 @@ body { background: var(--color-ink); color: var(--color-cream); }
 @keyframes spin-ring { to { transform: rotate(360deg); } }
 .spinner {
   width: 18px; height: 18px; border-radius: 9999px;
-  border: 3px solid rgba(10, 11, 9, 0.3); border-top-color: #0a0b09;
+  border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #ffffff;
   animation: spin-ring 0.7s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {

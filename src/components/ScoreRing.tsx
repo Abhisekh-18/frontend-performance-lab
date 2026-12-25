@@ -2,16 +2,17 @@
 
 import { grade } from "@/lib/scoring";
 
-function ringColor(score: number): string {
-  if (score >= 90) return "#c6f24e";
-  if (score >= 75) return "#8fd14f";
-  if (score >= 50) return "#f5c542";
-  return "#ff6b5e";
-}
+/** Category hues (all pass contrast on the paper/card background). */
+export const RING_COLORS = {
+  overall: "#3730a3", // deep indigo
+  performance: "#4f46e5", // indigo
+  accessibility: "#0f766e", // teal
+  seo: "#b45309", // amber
+} as const;
 
 export default function ScoreRing({
-  label, score, large = false,
-}: { label: string; score: number; large?: boolean }) {
+  label, score, large = false, color = RING_COLORS.overall,
+}: { label: string; score: number; large?: boolean; color?: string }) {
   const size = large ? 168 : 120;
   const stroke = large ? 12 : 10;
   const r = (size - stroke) / 2;
@@ -23,23 +24,23 @@ export default function ScoreRing({
         width={size} height={size} viewBox={`0 0 ${size} ${size}`}
         role="img" aria-label={`${label} score ${score} out of 100, ${grade(score)}`}
       >
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#262b1d" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e9e2d6" strokeWidth={stroke} />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none"
-          stroke={ringColor(score)} strokeWidth={stroke} strokeLinecap="round"
+          stroke={color} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={`${filled} ${circumference}`}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
           style={{ transition: "stroke-dasharray 600ms ease" }}
         />
         <text x="50%" y="47%" textAnchor="middle" dominantBaseline="middle"
-          fontSize={large ? 52 : 38} fontWeight={800} fill="#f4f6ee">
+          fontSize={large ? 52 : 38} fontWeight={800} fill="#23203f">
           {score}
         </text>
-        <text x="50%" y="63%" textAnchor="middle" fontSize={13} fill="#b8bcae">/ 100</text>
+        <text x="50%" y="63%" textAnchor="middle" fontSize={13} fill="#5c5872">/ 100</text>
       </svg>
       <figcaption>
         <span className="block font-semibold">{label}</span>
-        <span className="text-sm text-[#b8bcae]">{grade(score)}</span>
+        <span className="text-sm text-[#5c5872]">{grade(score)}</span>
       </figcaption>
     </figure>
   );
