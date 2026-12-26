@@ -1,22 +1,70 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import ScoreRing, { RING_COLORS } from "@/components/ScoreRing";
+import { AppShell } from "@astryxdesign/core/AppShell";
+import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
+import { Layout } from "@astryxdesign/core/Layout";
+import { VStack } from "@astryxdesign/core/VStack";
+import { HStack } from "@astryxdesign/core/HStack";
+import { StackItem } from "@astryxdesign/core/Stack";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Section } from "@astryxdesign/core/Section";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TabList, Tab } from "@astryxdesign/core/TabList";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { Divider } from "@astryxdesign/core/Divider";
+import { Link } from "@astryxdesign/core/Link";
+import { Icon } from "@astryxdesign/core/Icon";
+import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
+import { useAnnounce } from "@astryxdesign/core/hooks";
 import type { AuditResult, Category, Status } from "@/lib/types";
 
-const SAMPLES = ["https://example.com", "https://abhisekh.vercel.app", "https://nextjs.org", "https://developer.mozilla.org"];
+const SAMPLES = [
+  "https://example.com",
+  "https://abhisekh.vercel.app",
+  "https://nextjs.org",
+  "https://developer.mozilla.org",
+];
+
 const CATEGORIES: { id: Category | "all"; label: string }[] = [
   { id: "all", label: "All checks" },
   { id: "performance", label: "Performance" },
   { id: "accessibility", label: "Accessibility" },
   { id: "seo", label: "SEO" },
 ];
+
 const STATUSES: { id: Status | "all"; label: string }[] = [
   { id: "all", label: "Any status" },
   { id: "fail", label: "Failing" },
   { id: "warn", label: "Warnings" },
   { id: "pass", label: "Passing" },
 ];
+
+const CATEGORY_LABEL: Record<Category, string> = {
+  performance: "Performance",
+  accessibility: "Accessibility",
+  seo: "SEO",
+};
+
+const STATUS_META: Record<
+  Status,
+  { label: string; dot: "success" | "warning" | "error" }
+> = {
+  pass: { label: "Pass", dot: "success" },
+  warn: { label: "Warning", dot: "warning" },
+  fail: { label: "Fail", dot: "error" },
+};
 
 interface HistoryEntry {
   url: string;
@@ -27,17 +75,57 @@ interface HistoryEntry {
   seo: number;
 }
 
-const CATEGORY_COLOR: Record<Category, string> = {
-  performance: "text-[#4338ca]",
-  accessibility: "text-[#0f766e]",
-  seo: "text-[#b45309]",
-};
+function scoreVariant(score: number): "success" | "warning" | "error" {
+  if (score >= 90) return "success";
+  if (score >= 50) return "warning";
+  return "error";
+}
 
-const STATUS_STYLE: Record<Status, { badge: string; icon: string; label: string }> = {
-  pass: { badge: "bg-[#ecfdf5] text-[#047857] ring-1 ring-inset ring-[#047857]/30", icon: "✓", label: "Pass" },
-  warn: { badge: "bg-[#fef3c7] text-[#92400e] ring-1 ring-inset ring-[#92400e]/30", icon: "!", label: "Warn" },
-  fail: { badge: "bg-[#fff1f2] text-[#be123c] ring-1 ring-inset ring-[#be123c]/30", icon: "✕", label: "Fail" },
-};
+function scoreGrade(score: number): string {
+  if (score >= 90) return "Good";
+  if (score >= 50) return "Needs improvement";
+  return "Poor";
+}
+
+function ScoreTile({
+  label,
+  score,
+  detail,
+}: {
+  label: string;
+  score: number;
+  detail: string;
+}) {
+  return (
+    <Card padding={5} elevation="low">
+      <VStack gap={2}>
+        <HStack gap={2} vAlign="center" justify="between">
+          <Text type="label" color="secondary">
+            {label}
+          </Text>
+          <StatusDot variant={scoreVariant(score)} label={`${label}: ${scoreGrade(score)}`} />
+        </HStack>
+        <HStack gap={1} vAlign="end">
+          <Text size="4xl" weight="bold" hasTabularNumbers>
+            {score}
+          </Text>
+          <Text color="secondary" hasTabularNumbers>
+            / 100
+          </Text>
+        </HStack>
+        <ProgressBar
+          label={`${label} score`}
+          isLabelHidden
+          value={score}
+          variant={scoreVariant(score)}
+        />
+        <Text type="supporting" color="secondary">
+          {scoreGrade(score)} · {detail}
+        </Text>
+      </VStack>
+    </Card>
+  );
+}
 
 export default function Home() {
   const [url, setUrl] = useState("");
@@ -48,6 +136,7 @@ export default function Home() {
   const [status, setStatus] = useState<Status | "all">("all");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [copied, setCopied] = useState(false);
+  const announce = useAnnounce();
 
   useEffect(() => {
     // Hydrate history from localStorage after mount (unavailable during SSR).
@@ -55,7 +144,9 @@ export default function Home() {
       const raw = localStorage.getItem("fpl-history");
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (raw) setHistory(JSON.parse(raw) as HistoryEntry[]);
-    } catch { /* history is best-effort */ }
+    } catch {
+      /* history is best-effort */
+    }
   }, []);
 
   async function runAudit(target: string) {
@@ -75,6 +166,7 @@ export default function Home() {
         throw new Error("error" in data ? data.error : `Audit failed (HTTP ${res.status}).`);
       }
       setResult(data);
+      announce(`Audit complete. Overall score ${data.scores.overall} out of 100.`);
       setCategory("all");
       setStatus("all");
       const entry: HistoryEntry = {
@@ -87,12 +179,18 @@ export default function Home() {
       };
       setHistory((prev) => {
         const next = [entry, ...prev].slice(0, 12);
-        try { localStorage.setItem("fpl-history", JSON.stringify(next)); } catch { /* ignore */ }
+        try {
+          localStorage.setItem("fpl-history", JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
         return next;
       });
     } catch (err) {
       setResult(null);
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
+      setError(message);
+      announce(`Audit failed. ${message}`, "assertive");
     } finally {
       setLoading(false);
     }
@@ -102,9 +200,24 @@ export default function Home() {
     if (!result) return [];
     const order: Record<Status, number> = { fail: 0, warn: 1, pass: 2 };
     return result.checks
-      .filter((c) => (category === "all" || c.category === category) && (status === "all" || c.status === status))
+      .filter(
+        (c) =>
+          (category === "all" || c.category === category) &&
+          (status === "all" || c.status === status),
+      )
       .sort((a, b) => order[a.status] - order[b.status] || b.weight - a.weight);
   }, [result, category, status]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<Category | "all", number> = {
+      all: result?.checks.length ?? 0,
+      performance: 0,
+      accessibility: 0,
+      seo: 0,
+    };
+    for (const check of result?.checks ?? []) counts[check.category] += 1;
+    return counts;
+  }, [result]);
 
   async function copySummary() {
     if (!result) return;
@@ -122,224 +235,472 @@ export default function Home() {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-    } catch { setCopied(false); }
+    } catch {
+      setCopied(false);
+    }
   }
 
   const trend = [...history].reverse();
-  const trendPoints = trend.length > 1
-    ? trend.map((h, i) => `${(i / (trend.length - 1)) * 260},${44 - (h.overall / 100) * 40}`).join(" ")
-    : "";
+  const trendPoints =
+    trend.length > 1
+      ? trend
+          .map((h, i) => `${(i / (trend.length - 1)) * 260},${44 - (h.overall / 100) * 40}`)
+          .join(" ")
+      : "";
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 sm:px-6">
-      <header className="flex items-center justify-between py-6">
-        <p className="font-display text-xl font-bold tracking-tight">
-          Frontend <span className="text-[#4f46e5]">Performance Lab</span>
-        </p>
-        <a className="text-sm text-[#5c5872] underline-offset-4 hover:text-[#3730a3] hover:underline"
-          href="https://github.com/Abhisekh-18" target="_blank" rel="noreferrer">
-          by Abhisekh Sahoo ↗
-        </a>
-      </header>
+    <AppShell
+      height="auto"
+      variant="surface"
+      topNav={
+        <TopNav
+          label="Primary"
+          heading={
+            <TopNavHeading
+              heading="Frontend Performance Lab"
+              subheading="Performance · Accessibility · SEO"
+              headingHref="/"
+            />
+          }
+          endContent={
+            <HStack gap={4} vAlign="center">
+              <Link href="https://github.com/Abhisekh-18/frontend-performance-lab" isExternalLink>
+                GitHub
+              </Link>
+              <Link href="https://abhisekh.vercel.app" isExternalLink>
+                Abhisekh Sahoo
+              </Link>
+            </HStack>
+          }
+        />
+      }
+    >
+      <Layout contentWidth={1120} padding={4}>
+        <VStack gap={10} paddingBlock={6}>
+          {/* ---------- Hero + audit console ---------- */}
+          <Grid columns={{ minWidth: 340, max: 2 }} gap={8} align="center">
+            <VStack gap={4}>
+              <Text type="label" color="accent">
+                WEBSITE AUDIT
+              </Text>
+              <Heading level={1} type="display-2" textWrap="balance">
+                How fast, accessible &amp; findable is your site, really?
+              </Heading>
+              <Text type="large" color="secondary" as="p">
+                Paste any public URL. We fetch it server-side and run 35 checks across
+                Performance, Accessibility and SEO — every score comes with the fix, in plain
+                English.
+              </Text>
+              <HStack gap={5} wrap="wrap">
+                <VStack gap={0}>
+                  <Text size="xl" weight="bold" hasTabularNumbers>
+                    35
+                  </Text>
+                  <Text type="supporting" color="secondary">
+                    checks per audit
+                  </Text>
+                </VStack>
+                <VStack gap={0}>
+                  <Text size="xl" weight="bold" hasTabularNumbers>
+                    3
+                  </Text>
+                  <Text type="supporting" color="secondary">
+                    scored categories
+                  </Text>
+                </VStack>
+                <VStack gap={0}>
+                  <Text size="xl" weight="bold">
+                    Fixes
+                  </Text>
+                  <Text type="supporting" color="secondary">
+                    not just numbers
+                  </Text>
+                </VStack>
+              </HStack>
+            </VStack>
 
-      <main id="main" className="flex-1">
-        <section aria-labelledby="hero-heading" className="py-8 sm:py-12">
-          <h1 id="hero-heading" className="font-display max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
-            How fast, accessible &amp; findable is your site, <span className="italic text-[#c2410c]">really?</span>
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg text-[#5c5872]">
-            Paste any public URL. We fetch it server-side and run 30+ checks across
-            Performance, Accessibility and SEO — every score comes with the fix, in plain English.
-          </p>
+            <Card padding={6} elevation="med">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void runAudit(url);
+                }}
+              >
+                <VStack gap={4}>
+                  <VStack gap={1}>
+                    <Heading level={2}>Run an audit</Heading>
+                    <Text color="secondary" as="p">
+                      Any public page works. Private and internal addresses are refused.
+                    </Text>
+                  </VStack>
+                  <TextInput
+                    label="URL to audit"
+                    type="url"
+                    inputMode="url"
+                    autoComplete="url"
+                    hasSpellCheck={false}
+                    placeholder="https://your-website.com"
+                    value={url}
+                    onChange={(value) => setUrl(value)}
+                    isDisabled={loading}
+                    status={error ? { type: "error", message: error } : undefined}
+                    width="100%"
+                  />
+                  <Button
+                    label={loading ? "Auditing…" : "Run audit"}
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    isLoading={loading}
+                    isDisabled={!url.trim()}
+                    icon={<Icon icon="search" />}
+                  />
+                  <Divider label="or try a sample" />
+                  <HStack gap={2} wrap="wrap">
+                    {SAMPLES.map((sample) => (
+                      <Button
+                        key={sample}
+                        label={sample.replace("https://", "")}
+                        size="sm"
+                        isDisabled={loading}
+                        onClick={() => {
+                          setUrl(sample);
+                          void runAudit(sample);
+                        }}
+                      />
+                    ))}
+                  </HStack>
+                </VStack>
+              </form>
+            </Card>
+          </Grid>
 
-          <form
-            className="mt-8 flex flex-col gap-3 sm:flex-row"
-            onSubmit={(e) => { e.preventDefault(); void runAudit(url); }}
-          >
-            <div className="flex-1">
-              <label htmlFor="audit-url" className="sr-only">URL to audit</label>
-              <input
-                id="audit-url" type="text" inputMode="url" autoComplete="url" spellCheck={false}
-                placeholder="https://your-website.com"
-                value={url} onChange={(e) => setUrl(e.target.value)}
-                aria-describedby={error ? "audit-error" : undefined}
-                className="w-full rounded-xl border border-[#d8cfc0] bg-white px-4 py-3.5 shadow-sm text-base placeholder:text-[#625e75]"
-              />
-            </div>
-            <button
-              type="submit" disabled={loading || !url.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4f46e5] px-6 py-3.5 font-bold text-white shadow-sm transition hover:bg-[#3730a3] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? <><span className="spinner" aria-hidden="true" /> Auditing…</> : "Run audit"}
-            </button>
-          </form>
+          {error && !loading ? (
+            <Banner
+              status="error"
+              title="That audit could not run"
+              description={error}
+              container="card"
+            />
+          ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-[#5c5872]">Try:</span>
-            {SAMPLES.map((s) => (
-              <button key={s} type="button" disabled={loading}
-                onClick={() => { setUrl(s); void runAudit(s); }}
-                className="rounded-full border border-[#d8cfc0] bg-white px-3 py-1.5 shadow-sm hover:border-[#4f46e5] hover:text-[#3730a3] disabled:opacity-50">
-                {s.replace("https://", "")}
-              </button>
-            ))}
-          </div>
-
-          {error && (
-            <p id="audit-error" role="alert"
-              className="mt-6 rounded-xl border border-[#be123c]/30 bg-[#fff1f2] px-4 py-3 font-medium text-[#881337] shadow-sm">
-              {error}
-            </p>
-          )}
-          <p aria-live="polite" className="sr-only">
-            {loading ? "Running audit…" : result ? `Audit complete. Overall score ${result.scores.overall} out of 100.` : ""}
-          </p>
-        </section>
-
-        {result && (
-          <section aria-labelledby="results-heading" className="pb-16">
-            <div className="rounded-2xl border border-[#e5ddd0] bg-white p-6 shadow-[0_1px_3px_rgba(35,32,63,0.06),0_12px_32px_rgba(35,32,63,0.07)]">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <h2 id="results-heading" className="font-display text-2xl font-bold">Audit results</h2>
-                  <p className="mt-1 break-all text-[#5c5872]">
-                    <a className="underline-offset-4 hover:text-[#3730a3] hover:underline" href={result.finalUrl} target="_blank" rel="noreferrer">
-                      {result.finalUrl}
-                    </a>
-                    {result.meta.title ? <> — “{result.meta.title}”</> : null}
-                  </p>
-                  <p className="mt-1 text-sm text-[#5c5872]">
-                    HTTP {result.statusCode} · TTFB {result.timing.ttfbMs} ms · fetched in {result.timing.totalMs} ms ·
-                    HTML {Math.max(1, Math.round(result.htmlBytes / 1024))} KB ·{" "}
-                    {result.counts.pass} passed, {result.counts.warn} warnings, {result.counts.fail} failing
-                  </p>
-                </div>
-                <button type="button" onClick={() => void copySummary()}
-                  className="rounded-xl border border-[#d8cfc0] bg-white px-4 py-2.5 font-semibold shadow-sm hover:border-[#4f46e5] hover:text-[#3730a3]">
-                  {copied ? "Copied ✓" : "Copy summary"}
-                </button>
-              </div>
-
-              <div className="mt-8 grid grid-cols-2 items-start justify-items-center gap-6 lg:grid-cols-4">
-                <ScoreRing label="Overall" score={result.scores.overall} large color={RING_COLORS.overall} />
-                <ScoreRing label="Performance" score={result.scores.performance} color={RING_COLORS.performance} />
-                <ScoreRing label="Accessibility" score={result.scores.accessibility} color={RING_COLORS.accessibility} />
-                <ScoreRing label="SEO" score={result.scores.seo} color={RING_COLORS.seo} />
-              </div>
-            </div>
-
-            <div className="mt-8 flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter checks by category">
-              {CATEGORIES.map((c) => (
-                <button key={c.id} role="tab" aria-selected={category === c.id} type="button"
-                  onClick={() => setCategory(c.id)}
-                  className={`rounded-full px-4 py-2 font-semibold ${category === c.id
-                    ? "bg-[#4f46e5] text-white shadow-sm"
-                    : "border border-[#d8cfc0] bg-white shadow-sm hover:border-[#4f46e5] hover:text-[#3730a3]"}`}>
-                  {c.label}
-                </button>
-              ))}
-              <label className="ml-auto flex items-center gap-2 text-sm text-[#5c5872]">
-                Status
-                <select value={status} onChange={(e) => setStatus(e.target.value as Status | "all")}
-                  className="rounded-lg border border-[#d8cfc0] bg-white px-3 py-2 shadow-sm text-[#23203f]">
-                  {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                </select>
-              </label>
-            </div>
-
-            {visibleChecks.length === 0 ? (
-              <p className="mt-6 rounded-xl border border-[#e5ddd0] bg-white px-4 py-6 shadow-sm text-center text-[#5c5872]">
-                No checks match this filter.
-              </p>
-            ) : (
-              <ul className="mt-6 space-y-3">
-                {visibleChecks.map((c) => {
-                  const style = STATUS_STYLE[c.status];
-                  return (
-                    <li key={c.id} className="rounded-2xl border border-[#e5ddd0] bg-white p-5 shadow-[0_1px_3px_rgba(35,32,63,0.05),0_8px_24px_rgba(35,32,63,0.05)]">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span aria-hidden="true" className={`inline-flex h-7 w-7 items-center justify-center rounded-full font-bold ${style.badge}`}>
-                          {style.icon}
-                        </span>
-                        <h3 className="font-bold">{c.title}</h3>
-                        <span className={`text-xs font-semibold uppercase tracking-wider ${CATEGORY_COLOR[c.category]}`}>
-                          {c.category} · {style.label}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-[#33304d]">{c.detail}</p>
-                      <p className="mt-1 text-[#5c5872]">
-                        <span className="font-semibold text-[#3730a3]">{c.status === "pass" ? "Why it matters: " : "Fix: "}</span>
-                        {c.fix}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        )}
-
-        {history.length > 0 && (
-          <section aria-labelledby="history-heading" className="pb-16">
-            <h2 id="history-heading" className="font-display text-2xl font-bold">Recent audits</h2>
-            {trend.length > 1 && (
-              <figure className="mt-4 rounded-2xl border border-[#e5ddd0] bg-white p-5 shadow-[0_1px_3px_rgba(35,32,63,0.05),0_8px_24px_rgba(35,32,63,0.05)]">
-                <figcaption className="text-sm text-[#5c5872]">Overall score trend (oldest → newest)</figcaption>
-                <svg viewBox="0 0 260 48" className="mt-2 h-16 w-full" role="img"
-                  aria-label={`Score trend: ${trend.map((h) => h.overall).join(", ")}`}>
-                  <polyline points={trendPoints} fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinejoin="round" />
-                  {trend.map((h, i) => (
-                    <circle key={`${h.at}-${i}`} cx={(i / (trend.length - 1)) * 260} cy={44 - (h.overall / 100) * 40} r="3.5" fill="#c2410c" stroke="#ffffff" strokeWidth="1.5" />
+          {/* ---------- Loading ---------- */}
+          {loading ? (
+            <Section variant="transparent" padding={0}>
+              <VStack gap={4}>
+                <Heading level={2}>Auditing {url.trim()}…</Heading>
+                <ProgressBar label="Audit in progress" isLabelHidden isIndeterminate />
+                <Grid columns={{ minWidth: 220, max: 4 }} gap={4}>
+                  {[0, 1, 2, 3].map((i) => (
+                    <Skeleton key={i} height={132} index={i} />
                   ))}
-                </svg>
-              </figure>
-            )}
-            <ul className="mt-4 divide-y divide-[#e5ddd0] rounded-2xl border border-[#e5ddd0] bg-white shadow-[0_1px_3px_rgba(35,32,63,0.05),0_8px_24px_rgba(35,32,63,0.05)]">
-              {history.map((h, i) => (
-                <li key={`${h.at}-${i}`}>
-                  <button type="button" disabled={loading}
-                    onClick={() => { setUrl(h.url); void runAudit(h.url); }}
-                    className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5 text-left hover:bg-[#f3efe7] disabled:opacity-50">
-                    <span className="min-w-0 flex-1 truncate font-medium">{h.url}</span>
-                    <span className="text-sm text-[#5c5872]">
-                      P {h.performance} · A {h.accessibility} · SEO {h.seo}
-                    </span>
-                    <span className="rounded-full bg-[#eef2ff] px-2.5 py-0.5 font-bold text-[#3730a3]">{h.overall}</span>
-                    <time className="text-xs text-[#625e75]" dateTime={h.at}>
-                      {new Date(h.at).toLocaleString()}
-                    </time>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+                </Grid>
+                <Skeleton height={220} index={4} />
+              </VStack>
+            </Section>
+          ) : null}
 
-        <section aria-labelledby="how-heading" className="pb-16">
-          <h2 id="how-heading" className="font-display text-2xl font-bold">How scoring works</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {[
-              ["Real checks, no vibes", "We fetch the live page and inspect its HTML and response headers — timing, compression, alt text, meta tags and more."],
-              ["Weighted & traceable", "Each check is pass / warn / fail with a weight by impact. Category scores are weighted averages; overall is their mean."],
-              ["Fixes, not just scores", "Every failing or warning check ships with a concrete next step you can hand to a developer today."],
-            ].map(([title, body]) => (
-              <article key={title} className="rounded-2xl border border-[#e5ddd0] bg-white p-5 shadow-[0_1px_3px_rgba(35,32,63,0.05),0_8px_24px_rgba(35,32,63,0.05)]">
-                <h3 className="font-display text-lg font-bold text-[#3730a3]">{title}</h3>
-                <p className="mt-2 text-[#5c5872]">{body}</p>
-              </article>
-            ))}
-          </div>
-          <p className="mt-4 text-sm text-[#625e75]">
-            Note: this is a lab audit of the delivered HTML — pair it with Lighthouse / field data (CrUX) for
-            real-user Core Web Vitals, and manual testing for full WCAG coverage.
-          </p>
-        </section>
-      </main>
+          {/* ---------- Results ---------- */}
+          {result && !loading ? (
+            <Section variant="transparent" padding={0}>
+              <VStack gap={6}>
+                <HStack gap={4} vAlign="start" justify="between" wrap="wrap">
+                  <VStack gap={1}>
+                    <Heading level={2}>Audit results</Heading>
+                    <Text color="secondary" as="p">
+                      <Link href={result.finalUrl} isExternalLink>
+                        {result.finalUrl}
+                      </Link>
+                      {result.meta.title ? ` — “${result.meta.title}”` : ""}
+                    </Text>
+                  </VStack>
+                  <Button
+                    label={copied ? "Copied" : "Copy summary"}
+                    icon={<Icon icon={copied ? "check" : "copy"} />}
+                    onClick={() => void copySummary()}
+                  />
+                </HStack>
 
-      <footer className="border-t border-[#e5ddd0] py-6 text-sm text-[#5c5872]">
-        Built by <a className="underline-offset-4 hover:text-[#3730a3] hover:underline" href="https://abhisekh.vercel.app" target="_blank" rel="noreferrer">Abhisekh Sahoo</a>
-        {" "}· Next.js + TypeScript · MIT licensed
-      </footer>
-    </div>
+                <MetadataList columns="multi" orientation="horizontal">
+                  <MetadataListItem label="HTTP status">{result.statusCode}</MetadataListItem>
+                  <MetadataListItem label="Time to first byte">
+                    {result.timing.ttfbMs} ms
+                  </MetadataListItem>
+                  <MetadataListItem label="Fetched in">{result.timing.totalMs} ms</MetadataListItem>
+                  <MetadataListItem label="HTML size">
+                    {Math.max(1, Math.round(result.htmlBytes / 1024))} KB
+                  </MetadataListItem>
+                  <MetadataListItem label="Checks">
+                    {result.counts.pass} passed · {result.counts.warn} warnings ·{" "}
+                    {result.counts.fail} failing
+                  </MetadataListItem>
+                </MetadataList>
+
+                <Grid columns={{ minWidth: 220, max: 4 }} gap={4}>
+                  <ScoreTile
+                    label="Overall"
+                    score={result.scores.overall}
+                    detail={`${result.checks.length} checks`}
+                  />
+                  <ScoreTile
+                    label="Performance"
+                    score={result.scores.performance}
+                    detail={`${categoryCounts.performance} checks`}
+                  />
+                  <ScoreTile
+                    label="Accessibility"
+                    score={result.scores.accessibility}
+                    detail={`${categoryCounts.accessibility} checks`}
+                  />
+                  <ScoreTile
+                    label="SEO"
+                    score={result.scores.seo}
+                    detail={`${categoryCounts.seo} checks`}
+                  />
+                </Grid>
+
+                <VStack gap={4}>
+                  <HStack gap={4} vAlign="center" justify="between" wrap="wrap">
+                    <TabList
+                      value={category}
+                      onChange={(value) => setCategory(value as Category | "all")}
+                      hasDivider
+                    >
+                      {CATEGORIES.map((c) => (
+                        <Tab
+                          key={c.id}
+                          value={c.id}
+                          label={c.label}
+                          endContent={<Badge label={categoryCounts[c.id]} />}
+                        />
+                      ))}
+                    </TabList>
+                    <SegmentedControl
+                      label="Filter checks by status"
+                      value={status}
+                      onChange={(value) => setStatus(value as Status | "all")}
+                      size="sm"
+                    >
+                      {STATUSES.map((s) => (
+                        <SegmentedControlItem key={s.id} value={s.id} label={s.label} />
+                      ))}
+                    </SegmentedControl>
+                  </HStack>
+
+                  {visibleChecks.length === 0 ? (
+                    <EmptyState
+                      title="No checks match this filter"
+                      description="Try a different category or status — the full audit is still here."
+                      headingLevel={3}
+                    />
+                  ) : (
+                    <List hasDividers density="spacious" edge="flush">
+                      {visibleChecks.map((check) => (
+                        <ListItem
+                          key={check.id}
+                          align="start"
+                          startContent={
+                            <StatusDot
+                              variant={STATUS_META[check.status].dot}
+                              label={`${CATEGORY_LABEL[check.category]} check: ${STATUS_META[check.status].label}`}
+                            />
+                          }
+                          label={
+                            <HStack gap={3} vAlign="center" wrap="wrap">
+                              <Text weight="semibold">{check.title}</Text>
+                              <Text type="supporting" color="secondary">
+                                {CATEGORY_LABEL[check.category]} ·{" "}
+                                {STATUS_META[check.status].label}
+                              </Text>
+                            </HStack>
+                          }
+                          description={
+                            <VStack gap={1}>
+                              <Text as="p">{check.detail}</Text>
+                              <Text as="p" color="secondary">
+                                <Text weight="semibold" color="primary">
+                                  {check.status === "pass" ? "Why it matters: " : "Fix: "}
+                                </Text>
+                                {check.fix}
+                              </Text>
+                            </VStack>
+                          }
+                        />
+                      ))}
+                    </List>
+                  )}
+                </VStack>
+              </VStack>
+            </Section>
+          ) : null}
+
+          {/* ---------- Empty state: what you get ---------- */}
+          {!result && !loading ? (
+            <Section variant="muted" padding={6}>
+              <VStack gap={5}>
+                <VStack gap={1}>
+                  <Heading level={2}>What an audit covers</Heading>
+                  <Text color="secondary" as="p">
+                    The same three lenses a senior frontend engineer would use in a review.
+                  </Text>
+                </VStack>
+                <Grid columns={{ minWidth: 260, max: 3 }} gap={6}>
+                  <VStack gap={2}>
+                    <Heading level={3}>Performance</Heading>
+                    <Text color="secondary" as="p">
+                      Time to first byte, HTML weight, compression, caching, render-blocking
+                      resources, image formats and dimensions, font loading, third parties.
+                    </Text>
+                  </VStack>
+                  <VStack gap={2}>
+                    <Heading level={3}>Accessibility</Heading>
+                    <Text color="secondary" as="p">
+                      Language, viewport, heading structure, alt text, form labels, link and
+                      button names, landmarks, skip links, duplicate ids.
+                    </Text>
+                  </VStack>
+                  <VStack gap={2}>
+                    <Heading level={3}>SEO</Heading>
+                    <Text color="secondary" as="p">
+                      Title and description quality, canonical, Open Graph, robots.txt, sitemap,
+                      structured data, favicon and URL structure.
+                    </Text>
+                  </VStack>
+                </Grid>
+              </VStack>
+            </Section>
+          ) : null}
+
+          {/* ---------- History ---------- */}
+          {history.length > 0 ? (
+            <Section variant="transparent" padding={0}>
+              <VStack gap={4}>
+                <Heading level={2}>Recent audits</Heading>
+                {trend.length > 1 ? (
+                  <Card padding={5}>
+                    <VStack gap={2}>
+                      <Text type="supporting" color="secondary">
+                        Overall score trend (oldest → newest)
+                      </Text>
+                      <svg
+                        viewBox="0 0 260 48"
+                        width="100%"
+                        height="64"
+                        role="img"
+                        aria-label={`Score trend: ${trend.map((h) => h.overall).join(", ")}`}
+                        preserveAspectRatio="none"
+                      >
+                        <polyline
+                          points={trendPoints}
+                          fill="none"
+                          stroke="var(--color-data-categorical-blue)"
+                          strokeWidth="2.5"
+                          strokeLinejoin="round"
+                        />
+                        {trend.map((h, i) => (
+                          <circle
+                            key={`${h.at}-${i}`}
+                            cx={(i / (trend.length - 1)) * 260}
+                            cy={44 - (h.overall / 100) * 40}
+                            r="3.5"
+                            fill="var(--color-data-categorical-blue)"
+                          />
+                        ))}
+                      </svg>
+                    </VStack>
+                  </Card>
+                ) : null}
+                <List hasDividers density="balanced" edge="flush">
+                  {history.map((entry, i) => (
+                    <ListItem
+                      key={`${entry.at}-${i}`}
+                      isDisabled={loading}
+                      onClick={() => {
+                        setUrl(entry.url);
+                        void runAudit(entry.url);
+                      }}
+                      label={<Text weight="medium">{entry.url}</Text>}
+                      description={
+                        <Text type="supporting" color="secondary">
+                          Performance {entry.performance} · Accessibility {entry.accessibility} ·
+                          SEO {entry.seo} · {new Date(entry.at).toLocaleString()}
+                        </Text>
+                      }
+                      endContent={
+                        <Badge
+                          label={entry.overall}
+                          variant={
+                            entry.overall >= 90
+                              ? "success"
+                              : entry.overall >= 50
+                                ? "warning"
+                                : "error"
+                          }
+                        />
+                      }
+                    />
+                  ))}
+                </List>
+              </VStack>
+            </Section>
+          ) : null}
+
+          {/* ---------- How scoring works ---------- */}
+          <Section variant="transparent" padding={0}>
+            <VStack gap={5}>
+              <Heading level={2}>How scoring works</Heading>
+              <Grid columns={{ minWidth: 260, max: 3 }} gap={6}>
+                <VStack gap={2}>
+                  <Heading level={3}>Real checks, no vibes</Heading>
+                  <Text color="secondary" as="p">
+                    We fetch the live page and inspect its HTML and response headers — timing,
+                    compression, alt text, meta tags and more.
+                  </Text>
+                </VStack>
+                <VStack gap={2}>
+                  <Heading level={3}>Weighted &amp; traceable</Heading>
+                  <Text color="secondary" as="p">
+                    Each check is pass, warn or fail, weighted by impact. Category scores are
+                    weighted averages; overall is their mean.
+                  </Text>
+                </VStack>
+                <VStack gap={2}>
+                  <Heading level={3}>Fixes, not just scores</Heading>
+                  <Text color="secondary" as="p">
+                    Every failing or warning check ships with a concrete next step you can hand to
+                    a developer today.
+                  </Text>
+                </VStack>
+              </Grid>
+              <Banner
+                status="info"
+                title="A lab audit of the delivered HTML"
+                description="Pair it with Lighthouse and field data (CrUX) for real-user Core Web Vitals, and manual testing for full WCAG coverage. Colour contrast is not scored: it cannot be computed honestly from static HTML alone."
+                container="card"
+              />
+            </VStack>
+          </Section>
+
+          <Divider />
+          <HStack gap={4} vAlign="center" justify="between" wrap="wrap">
+            <Text type="supporting" color="secondary">
+              Built by{" "}
+              <Link href="https://abhisekh.vercel.app" isExternalLink>
+                Abhisekh Sahoo
+              </Link>{" "}
+              · Next.js + TypeScript · UI by Meta&apos;s Astryx design system · MIT licensed
+            </Text>
+            <StackItem>
+              <Link
+                href="https://github.com/Abhisekh-18/frontend-performance-lab"
+                isExternalLink
+              >
+                Source on GitHub
+              </Link>
+            </StackItem>
+          </HStack>
+        </VStack>
+      </Layout>
+    </AppShell>
   );
 }

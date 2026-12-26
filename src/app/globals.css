@@ -1,42 +1,9 @@
-@import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
 
-@theme {
-  --color-paper: #faf7f2;
-  --color-card: #ffffff;
-  --color-ink: #23203f;
-  --color-muted: #5c5872;
-  --color-faint: #625e75;
-  --color-line: #e5ddd0;
-  --color-primary: #4f46e5;
-  --color-primary-deep: #3730a3;
-  --color-coral: #c2410c;
-  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
-}
-
-html { color-scheme: light; }
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  /* Subtle lab-notebook ruling on the paper background */
-  background-image: linear-gradient(to bottom, rgba(79, 70, 229, 0.045) 1px, transparent 1px);
-  background-size: 100% 32px;
-}
-
-.font-display { font-family: var(--font-display); }
-
-:focus-visible {
-  outline: 3px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-@keyframes spin-ring { to { transform: rotate(360deg); } }
-.spinner {
-  width: 18px; height: 18px; border-radius: 9999px;
-  border: 3px solid rgba(255, 255, 255, 0.35); border-top-color: #ffffff;
-  animation: spin-ring 0.7s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .spinner { animation-duration: 2s; }
-  * { transition: none !important; }
+/* This product ships one deliberate look (Astryx Neutral, light).
+   Lock the scheme so OS dark mode does not half-invert surfaces that
+   the theme has not been asked to restyle. */
+:where(html:not([data-theme])) {
+  color-scheme: light;
 }

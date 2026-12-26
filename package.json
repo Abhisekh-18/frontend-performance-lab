@@ -2,31 +2,35 @@
   "name": "frontend-performance-lab",
   "version": "1.0.0",
   "private": true,
-  "description": "Audit any public URL for Performance, Accessibility and SEO — with plain-English fixes.",
+  "description": "Audit any public URL for Performance, Accessibility and SEO \u2014 with plain-English fixes.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
+    "@stylexjs/stylex": "^0.19.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
+    "@astryxdesign/cli": "0.7.36",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.5.3",
-    "postcss": "^8.4.0",
-    "tailwindcss": "^4.3.5",
     "typescript": "^5.7.0",
     "vitest": "^5.1.2"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=22.13"
+  }
 }
